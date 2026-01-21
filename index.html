@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Dinero Ganado</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #111;
+            color: #0f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            text-align: center;
+        }
+        h1 {
+            font-size: 40px;
+        }
+        p {
+            font-size: 22px;
+        }
+        #tiempo {
+            margin-top: 10px;
+            font-size: 18px;
+            color: #9f9;
+        }
+        #estado {
+            margin-top: 8px;
+            font-size: 14px;
+            color: #6f6;
+        }
+    </style>
+</head>
+<body>
+
+<div>
+    <h1>$<span id="ganado">0.00</span></h1>
+
+    <p>
+        Dinero ganado desde<br>
+        19 de enero de 2026 - 9:00 AM
+    </p>
+
+    <div id="tiempo">
+        Tiempo transcurrido:<br>
+        <span id="tiempoValor">Cargando...</span>
+    </div>
+
+    <div id="estado">
+        Hora sincronizada por internet
+    </div>
+</div>
+
+<script>
+    const interesMensual = 150;
+
+    // FECHA FIJA
+    const inicio = new Date("2026-01-19T09:00:00-05:00");
+
+    let desfaseServidor = 0; // diferencia entre hora internet y local
+
+    async function sincronizarHora() {
+        try {
+            const respuesta = await fetch(
+                "https://worldtimeapi.org/api/timezone/America/Guayaquil"
+            );
+            const data = await respuesta.json();
+
+            const ahoraInternet = new Date(data.datetime);
+            const ahoraLocal = new Date();
+
+            desfaseServidor = ahoraInternet - ahoraLocal;
+            document.getElementById("estado").textContent =
+                "Hora obtenida de internet (WorldTimeAPI)";
+        } catch (error) {
+            document.getElementById("estado").textContent =
+                "No se pudo sincronizar con internet";
+        }
+    }
+
+    function actualizar() {
+        const ahora = new Date(Date.now() + desfaseServidor);
+
+        let totalSegundos = Math.floor((ahora - inicio) / 1000);
+        if (totalSegundos < 0) totalSegundos = 0;
+
+        // DESGLOSE DE TIEMPO REAL
+        const dias = Math.floor(totalSegundos / 86400);
+        const horas = Math.floor((totalSegundos % 86400) / 3600);
+        const minutos = Math.floor((totalSegundos % 3600) / 60);
+        const segundos = totalSegundos % 60;
+
+        // DINERO
+        const interesPorSegundo = interesMensual / (30 * 24 * 60 * 60);
+        const ganado = totalSegundos * interesPorSegundo;
+
+        document.getElementById("ganado").textContent = ganado.toFixed(2);
+        document.getElementById("tiempoValor").textContent =
+            `${dias} días ${horas} h ${minutos} min ${segundos} s`;
+    }
+
+    // INICIO
+    sincronizarHora();
+    setInterval(actualizar, 1000);
+    setInterval(sincronizarHora, 5 * 60 * 1000); // re-sincroniza cada 5 min
+</script>
+
+</body>
+</html>
